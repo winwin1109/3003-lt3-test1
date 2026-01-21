@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>銷售溝通初體驗：比較的力量</title>
+    <style>
+        /* --- 溫暖配色主題 --- */
+        :root {
+            --primary: #E67E22;
+            --primary-dark: #D35400;
+            --accent: #F1C40F;
+            --success: #27AE60;
+            --error: #C0392B;
+            --bg: #F9F5F0;
+            --container-bg: #FFFEF9;
+            --text: #5D4037;
+            --shadow: rgba(93, 64, 55, 0.1);
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: var(--container-bg);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px var(--shadow);
+            min-height: 80vh;
+            position: relative;
+        }
+        
+        h1, h2, h3 { text-align: center; color: var(--primary); font-weight: bold; }
+        h1 { margin-bottom: 10px; }
+
+        /* 積分板 */
+        .score-board {
+            position: absolute; top: 20px; right: 20px; background: white;
+            padding: 10px 20px; border-radius: 50px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            font-weight: bold; color: var(--primary); font-size: 1.2em; border: 2px solid var(--accent);
+            z-index: 100; transition: transform 0.3s; display: flex; align-items: center; gap: 10px;
+        }
+        /* 加分動畫 (綠色放大) */
+        .score-change { animation: scorePop 0.5s; color: var(--success); border-color: var(--success); }
+        /* 扣分動畫 (紅色震動) */
+        .score-deduct { animation: scoreShake 0.5s; color: var(--error); border-color: var(--error); }
+        
+        @keyframes scorePop { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+        @keyframes scoreShake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
+
+        /* 輸入框樣式 */
+        .name-input-group { margin-top: 30px; text-align: center; }
+        .name-input {
+            padding: 15px 25px; font-size: 18px; border: 2px solid #ddd; border-radius: 30px;
+            width: 250px; text-align: center; outline: none; transition: all 0.3s;
+            color: var(--text); background: #fff;
+        }
+        .name-input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(230, 126, 34, 0.2); }
+
+        /* 按鈕樣式 */
+        .btn {
+            padding: 12px 30px; border: none; border-radius: 30px; cursor: pointer;
+            font-size: 18px; font-weight: bold; transition: all 0.3s ease; margin: 15px;
+            box-shadow: 0 4px 6px var(--shadow);
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-3px); box-shadow: 0 6px 12px var(--shadow); }
+        .btn-next { background: var(--success); color: white; float: right; display: none; }
+        
+        /* 頁面切換 */
+        .screen { display: none; animation: fadeIn 0.6s ease-in-out; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 首頁樣式 */
+        .concept-card { display: flex; gap: 25px; margin-top: 30px; justify-content: center; flex-wrap: wrap; }
+        .concept-item {
+            background: #fff; padding: 25px; border-radius: 15px; width: 240px; text-align: center;
+            border-top: 6px solid var(--primary); box-shadow: 0 5px 15px rgba(0,0,0,0.05); transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .concept-item:hover { transform: translateY(-8px); box-shadow: 0 10px 25px var(--shadow); }
+        .concept-icon { font-size: 48px; margin-bottom: 15px; display: block; }
+
+        /* 題目樣式 */
+        .quiz-container { max-width: 700px; margin: 0 auto; padding: 20px; }
+        .quiz-option, .mcq-btn {
+            display: block; width: 100%; padding: 18px; margin: 12px 0; border: 2px solid #eee; border-radius: 12px;
+            cursor: pointer; text-align: left; font-size: 16px; background: #fff; transition: all 0.2s; color: var(--text);
+        }
+        .quiz-option:hover, .mcq-btn:hover { background: #FFF3E0; border-color: var(--primary); }
+        .correct { background: #d4efdf !important; border-color: var(--success) !important; color: #155724 !important; font-weight: bold; }
+        .wrong { background: #fadbd8 !important; border-color: var(--error) !important; color: #721c24 !important; }
+        
+        .feedback-text {
+            font-size: 0.95em; margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.5);
+            border-radius: 8px; display: none; line-height: 1.5; font-weight: normal;
+        }
+        .wrong .feedback-text, .correct .feedback-text { display: block; }
+        .wrong .feedback-text { color: var(--error); border-left: 4px solid var(--error); }
+        .correct .feedback-text { color: #155724; border-left: 4px solid var(--success); }
+
+        /* 圖片區域 */
+        .desk-compare { display: flex; gap: 20px; position: relative; margin-top: 30px; justify-content: center; }
+        .desk-box {
+            position: relative; width: 48%; user-select: none; background: white; padding: 10px;
+            border-radius: 12px; box-shadow: 0 4px 10px var(--shadow);
+        }
+        .desk-box img { width: 100%; border-radius: 8px; border: 2px solid #eee; display: block; }
+        .desk-label {
+            text-align: center; font-weight: bold; margin-top: 10px; background: var(--primary);
+            color: white; padding: 8px; border-radius: 20px; font-size: 1.1em;
+        }
+
+        /* 標籤填充 */
+        .tag-btn {
+            position: absolute; background: #fff; border: 2px solid var(--accent); color: #d35400;
+            padding: 6px 14px; border-radius: 25px; font-weight: bold; cursor: pointer; font-size: 14px;
+            box-shadow: 0 3px 8px rgba(241, 196, 15, 0.4); z-index: 10; transition: all 0.2s;
+        }
+        .tag-btn:hover { transform: scale(1.1) translateY(-2px); background: var(--accent); color: white; }
+        .tag-btn.distractor:hover { background: #bdc3c7; border-color: #bdc3c7; color: white; }
+        .tag-btn.used { display: none; }
+        .tag-btn.wrong-shake { animation: shake 0.5s; background: var(--error); color: white; border-color: var(--error); }
+        @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
+
+        .sentence-box {
+            background: #FFFDE7; border: 3px dotted var(--accent); padding: 25px; margin-bottom: 25px;
+            font-size: 20px; line-height: 2.2; border-radius: 15px; color: #5D4037;
+            box-shadow: inset 0 0 20px rgba(241, 196, 15, 0.1);
+        }
+        .blank-slot {
+            display: inline-block; min-width: 70px; border-bottom: 3px solid var(--primary);
+            text-align: center; color: var(--primary); font-weight: bold; padding: 0 8px;
+            background: rgba(230, 126, 34, 0.1); border-radius: 5px 5px 0 0;
+        }
+
+        /* 隱形熱區 */
+        .diff-zone { position: absolute; background: transparent; border: none; cursor: grab; z-index: 20; }
+        .diff-zone.solved {
+            border: 4px solid var(--success); background: rgba(39, 174, 96, 0.15); pointer-events: none;
+            border-radius: 50%; box-shadow: 0 0 15px var(--success);
+        }
+        .diff-zone.solved::after {
+            content: "✨"; position: absolute; top: -20px; right: -20px;
+            font-size: 32px; text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* 彈窗 */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(93, 64, 55, 0.7); z-index: 100; justify-content: center; align-items: center;
+            backdrop-filter: blur(3px);
+        }
+        .modal-content {
+            background: var(--container-bg); padding: 35px; border-radius: 20px; max-width: 600px; width: 90%;
+            text-align: left; animation: slideDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 85vh; overflow-y: auto; box-shadow: 0 15px 40px rgba(0,0,0,0.2); border-top: 8px solid var(--primary);
+        }
+        @keyframes slideDown { from { transform: translateY(-100px) scale(0.9); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+
+        /* 成績單樣式 */
+        .report-card {
+            text-align: center; border: 4px solid var(--primary); padding: 30px; border-radius: 20px;
+            background: #fff; margin-top: 20px;
+        }
+        .student-badge {
+            background: #FFF3E0; color: var(--primary); padding: 5px 15px; border-radius: 15px;
+            font-weight: bold; display: inline-block; margin-bottom: 10px;
+        }
+        .score-display { font-size: 3em; color: var(--primary); font-weight: bold; margin: 10px 0; }
+        .score-display span { font-size: 0.4em; color: #888; }
+        .action-btns { display: flex; justify-content: center; gap: 15px; margin-top: 20px; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="score-board" id="score-board">
+        🏆 得分: <span id="current-score">0</span>
+    </div>
+
+    <div id="screen-intro" class="screen active">
+        <h1 style="font-size: 2.5em;">🔍 銷售溝通初體驗：比較的力量</h1>
+        <p style="text-align: center; font-size: 1.3em; margin-bottom: 20px;">在向客戶介紹產品時，「比較」是傳遞溫暖與價值的橋樑。</p>
+        
+        <div class="concept-card">
+            <div class="concept-item">
+                <span class="concept-icon">🌟</span>
+                <h3>突出優勢</h3>
+                <p>透過對比，讓原本普通的特點變成閃閃發光的「獨特賣點」。</p>
+            </div>
+            <div class="concept-item">
+                <span class="concept-icon">🤝</span>
+                <h3>幫助決策</h3>
+                <p>客戶猶豫時，清晰的比較就像一位貼心的顧問，協助他們做出選擇。</p>
+            </div>
+            <div class="concept-item">
+                <span class="concept-icon">💬</span>
+                <h3>更有說服力</h3>
+                <p>不只是「我們很好」，而是真誠地告訴客戶「相比之下，這更適合您」。</p>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px;">
+            <div class="name-input-group">
+                <input type="text" id="player-name" class="name-input" placeholder="請輸入您的中文姓名" maxlength="10">
+            </div>
+            <br>
+            <button class="btn btn-primary" onclick="checkNameAndStart()" style="padding: 15px 40px; font-size: 20px;">準備好了，開始熱身！ 👉</button>
+        </div>
+    </div>
+
+    <div id="screen-warmup" class="screen">
+        <h2>🔥 觀念熱身題</h2>
+        <p style="text-align: center; margin-bottom: 30px;">觀念熱身不計分，請輕鬆作答，建立正確心態。</p>
+        <div id="warmup-container" class="quiz-container"></div>
+    </div>
+
+    <div id="screen-l1-stepA" class="screen">
+        <h2>第一關：觀察基本配置</h2>
+        <p style="text-align: center; font-size: 1.1em;">請將辦公桌<b>共同擁有</b>的設備填入句子中。<br>
+        <span style="color:var(--primary); font-weight:bold;">(答對得 2 分，<span style="color:var(--error)">答錯扣 1 分</span>)</span></p>
+        
+        <div class="sentence-box">
+            <b>📝 觀察筆記：</b><br>
+            兩張辦公桌上的設備都很齊全，包括
+            <span id="slot-area"></span>，方便員工工作。
+        </div>
+
+        <div class="desk-compare" id="desk-area-a">
+            <div class="desk-box">
+                <img src="P1.jpg" alt="1號桌">
+                <div class="desk-label">1號桌</div>
+                <div class="tag-btn" style="top: 75%; left: 5%;" onclick="fillSlot(this, '文具', true)">文具</div>
+                <div class="tag-btn" style="top: 30%; left: 35%;" onclick="fillSlot(this, '顯示器', true)">顯示器</div>
+                <div class="tag-btn" style="top: 80%; left: 25%;" onclick="fillSlot(this, '耳機', true)">耳機</div>
+                <div class="tag-btn distractor" style="top: 5%; left: 10%;" onclick="fillSlot(this, '打印機', false)">打印機</div>
+                <div class="tag-btn distractor" style="top: 50%; left: 80%;" onclick="fillSlot(this, '咖啡機', false)">咖啡機</div>
+                <div class="tag-btn distractor" style="top: 90%; left: 50%;" onclick="fillSlot(this, '計算機', false)">計算機</div>
+            </div>
+            <div class="desk-box">
+                <img src="P2.jpg" alt="2號桌">
+                <div class="desk-label">2號桌</div>
+                <div class="tag-btn" style="top: 35%; left: 80%;" onclick="fillSlot(this, '電話', true)">電話</div>
+                <div class="tag-btn" style="top: 75%; left: 55%;" onclick="fillSlot(this, '鼠標', true)">鼠標</div>
+                <div class="tag-btn" style="top: 55%; left: 60%;" onclick="fillSlot(this, '時鐘', true)">時鐘</div>
+                <div class="tag-btn" style="top: 10%; left: 50%;" onclick="fillSlot(this, '月曆', true)">月曆</div>
+                <div class="tag-btn distractor" style="top: 20%; left: 10%;" onclick="fillSlot(this, '檯燈', false)">檯燈</div>
+                <div class="tag-btn distractor" style="top: 85%; left: 85%;" onclick="fillSlot(this, '掃描儀', false)">掃描儀</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-l1-stepB" class="screen">
+        <h2>第二關：發掘獨特優勢</h2>
+        <p style="text-align: center; font-size: 1.1em;">請找出 5 個不同之處並正確分析優勢。<br>
+           <span style="color:var(--primary); font-weight:bold;">(分析正確得 2 分，<span style="color:var(--error)">分析錯誤扣 1 分</span>)</span>
+        </p>
+
+        <div class="desk-compare">
+            <div class="desk-box">
+                <img src="P1.jpg" alt="1號桌">
+                <div class="desk-label">1號桌</div>
+                <div class="diff-zone" id="zone-plants" style="top: 45%; left: 5%; width: 20%; height: 20%;" onclick="openDiffModal('plants')"></div>
+                <div class="diff-zone" id="zone-cat" style="top: 45%; left: 28%; width: 15%; height: 15%;" onclick="openDiffModal('cat')"></div>
+            </div>
+            <div class="desk-box">
+                <img src="P2.jpg" alt="2號桌">
+                <div class="desk-label">2號桌</div>
+                <div class="diff-zone" id="zone-screen" style="top: 15%; left: 10%; width: 80%; height: 45%;" onclick="openDiffModal('screen')"></div>
+                <div class="diff-zone" id="zone-headset" style="top: 70%; left: 10%; width: 30%; height: 25%;" onclick="openDiffModal('headset')"></div>
+                <div class="diff-zone" id="zone-overall" style="top: 0; left: 0; width: 100%; height: 100%; z-index: 10;" onclick="checkOverall(this)"></div>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 30px;">
+            <p id="progress-text" style="font-weight: bold; font-size: 1.3em; color: var(--primary);">已找出優勢：0/5</p>
+            <button class="btn btn-next" id="btn-finish-l1" onclick="showFinalResult()">查看最終成績單 📊</button>
+        </div>
+    </div>
+
+</div>
+
+<div class="modal-overlay" id="mcq-modal">
+    <div class="modal-content">
+        <h3 id="modal-title" style="border-bottom: 2px solid var(--accent); padding-bottom: 10px;">發現不同！</h3>
+        <p id="modal-intro" style="font-size: 1.2em; margin: 20px 0; color: var(--text); line-height: 1.5;"></p>
+        <div id="modal-options"></div>
+        <div style="text-align: center; margin-top: 30px;">
+            <button class="btn btn-primary" onclick="closeModal()">關閉視窗</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="result-modal">
+    <div class="modal-content" style="max-width: 500px;">
+        <h3 style="text-align:center; color: var(--primary);">🎉 實戰演練完成！</h3>
+        
+        <div class="report-card">
+            <div class="student-badge">學員：<span id="report-name"></span></div>
+            <p>您的最終得分</p>
+            <div class="score-display"><span id="final-score-val">0</span><span> / 24</span></div>
+            <p id="final-comment" style="font-weight:bold; color: #555;">正在分析...</p>
+        </div>
+
+        <p style="text-align: center; margin-top: 20px; font-size: 0.9em; color: #888;">
+            請將此畫面截圖傳給老師，或點擊下方按鈕複製文字。
+        </p>
+
+        <div class="action-btns">
+            <button class="btn btn-primary" onclick="copyScore()">📋 複製成績文字</button>
+            <button class="btn" style="background:#999; color:white;" onclick="location.reload()">🔄 再玩一次</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 玩家資料與積分 ---
+    let playerName = "";
+    let totalScore = 0;
+    
+    function checkNameAndStart() {
+        const input = document.getElementById('player-name');
+        const name = input.value.trim();
+        
+        if (name === "") {
+            alert("請先輸入您的名字，才能開始挑戰喔！😊");
+            input.focus();
+            return;
+        }
+        
+        playerName = name;
+        document.getElementById('report-name').innerText = playerName;
+        goToScreen('screen-warmup');
+    }
+
+    function addScore(points) {
+        totalScore += points;
+        const scoreEl = document.getElementById('current-score');
+        scoreEl.innerText = totalScore;
+        
+        // 動畫效果
+        const board = document.getElementById('score-board');
+        board.classList.remove('score-change', 'score-deduct'); // 移除所有舊動畫
+        void board.offsetWidth; // trigger reflow
+        
+        if (points > 0) {
+            board.classList.add('score-change');
+        } else {
+            board.classList.add('score-deduct');
+        }
+    }
+
+    // --- 數據與邏輯 ---
+
+    const warmupQuestions = [
+        {
+            q: "1. 在銷售溝通中運用「比較」，最核心的目的是什麼？",
+            options: [
+                { txt: "展現自己的專業知識，讓客戶佩服", correct: false, feedback: "專業知識很重要，但銷售的焦點應該永遠在「解決客戶的問題」上。" },
+                { txt: "突出產品優勢，幫助客戶做出最適合的選擇", correct: true, feedback: "沒錯！比較是為了釐清差異，幫助客戶在猶豫時看見價值。" },
+                { txt: "指出競爭對手產品的缺點", correct: false, feedback: "惡意批評會降低你的格調。比較應該是客觀地呈現自家產品的優勢。" }
+            ]
+        },
+        {
+            q: "2. 當我們使用「雖然 A 價格稍高，但是...」這種句型時，主要作用是？",
+            options: [
+                { txt: "以退為進，先同理客戶的顧慮，再引導關注核心價值", correct: true, feedback: "正確！這種「轉折」能降低客戶的防衛心。" },
+                { txt: "不小心說錯話了，應該盡量隱瞞價格", correct: false, feedback: "真誠是信任的基礎，隱瞞價格只會帶來後續的質疑。" },
+                { txt: "為了轉移話題，避談價格", correct: false, feedback: "這不是轉移，而是積極的「引導」。" }
+            ]
+        },
+        {
+            q: "3. 一個成功的產品「推介」，應該建立在什麼基礎之上？",
+            options: [
+                { txt: "熟練背誦產品的所有規格資料", correct: false, feedback: "客戶需要的是你將這些數據轉化為對他們有意義的「好處」。" },
+                { txt: "細心觀察客戶需求，並進行針對性的比較分析", correct: true, feedback: "正解！沒有絕對最好的產品，只有最適合當下客戶需求的產品。" },
+                { txt: "優先推介利潤最高或庫存最多的產品", correct: false, feedback: "這是一次性銷售的心態。高手懂得建立長期的雙贏關係。" }
+            ]
+        }
+    ];
+
+    const diffData = {
+        'screen': {
+            intro: "觀察發現：2號桌比1號桌多了<b>一個電腦顯示器</b>。",
+            q: "這種「雙螢幕」配置能帶來什麼核心工作優勢？",
+            options: [
+                { txt: "看起來比較專業高科技", correct: false, feedback: "外觀是附加價值，但客戶更在乎能否實質「解決問題」。" },
+                { txt: "能同時處理多項文件與視窗，大幅提升工作效率", correct: true, feedback: "正確！這直接點出了對工作流程的具體幫助。" },
+                { txt: "比較耗電，增加公司成本", correct: false, feedback: "這是「缺點」。我們應聚焦於正面價值。" }
+            ]
+        },
+        'headset': {
+            intro: "觀察發現：2號桌配備的是<b>全罩式耳機</b>，而1號桌是輕便耳機。",
+            q: "在開放式的辦公環境中，全罩式耳機有什麼特別的好處？",
+            options: [
+                { txt: "冬天戴起來比較保暖", correct: false, feedback: "作為銷售賣點太過薄弱，無法打動專業客戶。" },
+                { txt: "包覆性佳，能有效阻隔環境雜音，讓人更專注於工作", correct: true, feedback: "正確！這精準針對了辦公室噪音痛點。" },
+                { txt: "戴久了頭可能會比較重", correct: false, feedback: "這是負面描述，應強調其「舒適」而非重量。" }
+            ]
+        },
+        'plants': {
+            intro: "觀察發現：1號桌擺放了富有生機的<b>綠色小盆栽</b>。",
+            q: "這對在此工作的員工有什麼潛在幫助？",
+            options: [
+                { txt: "可以行光合作用，增加氧氣", correct: false, feedback: "銷售場景中，強調「心理感受」通常比強調「生物功能」具吸引力。" },
+                { txt: "營造放鬆、溫馨的氛圍，有助於緩解視覺疲勞與壓力", correct: true, feedback: "正確！情感價值也是重要的賣點。" },
+                { txt: "可能會招引小飛蟲", correct: false, feedback: "請避免主動提及負面資訊。" }
+            ]
+        },
+        'cat': {
+            intro: "觀察發現：1號桌有一個獨特的<b>金色貓咪擺設</b>。",
+            q: "這反映了什麼樣的工作環境特質？",
+            options: [
+                { txt: "展現個性化與溫馨感，增加對環境的歸屬感", correct: true, feedback: "正確！讓員工感覺公司像家一樣舒適。" },
+                { txt: "據說風水會比較好，能招財", correct: false, feedback: "風水之說見仁見智，不適合作為通用論點。" },
+                { txt: "感覺桌面雜物比較多", correct: false, feedback: "這是負面評價。優秀的銷售員懂得將特點正面化。" }
+            ]
+        },
+        'overall': {
+            intro: "<b>整體對比總結</b>：請退一步，觀察兩張桌子的整體配置風格。",
+            q: "如果要為這兩張桌子做一個總結比較，哪項描述最準確？",
+            options: [
+                { txt: "1號桌只適合女生，2號桌只適合男生", correct: false, feedback: "性別刻板印象太過武斷，應關注實際需求。" },
+                { txt: "2號桌配置更強調高效與專業；1號桌則更有生活氣息，環境溫馨", correct: true, feedback: "正確！概括了功能導向 vs 情感導向的差異。" },
+                { txt: "兩張桌子其實沒什麼大分別，都差不多", correct: false, feedback: "身為銷售員，價值就在於找出關鍵差異。" }
+            ]
+        }
+    };
+
+    // --- 頁面流程 ---
+
+    function goToScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        window.scrollTo(0,0);
+        if(screenId === 'screen-warmup') loadWarmup();
+    }
+
+    // 熱身題 (不計分)
+    let currentQ = 0;
+    function loadWarmup() {
+        const container = document.getElementById('warmup-container');
+        container.innerHTML = '';
+
+        if (currentQ >= warmupQuestions.length) {
+            container.innerHTML = `<div style="text-align:center; padding: 30px;">
+                <h3 style="color: var(--success); font-size: 2em;">🎉 熱身完成！</h3>
+                <p style="font-size: 1.2em;">熱身不計分。準備好爭取正式積分了嗎？</p>
+                <button class="btn btn-primary" onclick="goToScreen('screen-l1-stepA')" style="margin-top: 20px;">進入第一關 (開始計分) 👉</button>
+            </div>`;
+            return;
+        }
+
+        const qData = warmupQuestions[currentQ];
+        let html = `<h3><span style="background:var(--accent); color:white; padding: 5px 15px; border-radius: 20px;">問題 ${currentQ+1}/3</span></h3>
+                    <p style="font-size: 1.2em; margin: 20px 0;">${qData.q}</p>`;
+        qData.options.forEach((opt, idx) => {
+            html += `<div class="quiz-option" onclick="checkWarmup(this, ${idx})">${opt.txt}<div class="feedback-text">${opt.feedback}</div></div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function checkWarmup(el, choiceIdx) {
+        if (el.classList.contains('correct') || el.classList.contains('wrong')) return;
+        const opt = warmupQuestions[currentQ].options[choiceIdx];
+        if (opt.correct) {
+            el.classList.add('correct');
+            setTimeout(() => { currentQ++; loadWarmup(); }, 2000);
+        } else {
+            el.classList.add('wrong');
+        }
+    }
+
+    // 第一關 Step A: 填充 (計分: 對+2, 錯-1)
+    let slotsFilled = 0;
+    const correctItems = ['文具', '電話', '顯示器', '鼠標', '耳機', '時鐘', '月曆'];
+    
+    function fillSlot(btn, text, isCorrect) {
+        if (!isCorrect) {
+            btn.classList.add('wrong-shake');
+            addScore(-1); // 扣分
+            setTimeout(() => btn.classList.remove('wrong-shake'), 500);
+            return;
+        }
+
+        if(btn.classList.contains('used')) return;
+
+        btn.classList.add('used');
+        addScore(2); // 加分
+
+        const slotArea = document.getElementById('slot-area');
+        let span = document.createElement('span');
+        span.className = 'blank-slot';
+        span.innerText = text;
+        
+        if (slotsFilled > 0) slotArea.appendChild(document.createTextNode("、"));
+        slotArea.appendChild(span);
+        
+        slotsFilled++;
+        if (slotsFilled === correctItems.length) {
+            setTimeout(() => {
+                alert("恭喜完成第一關！目前得分：" + totalScore + "。進入第二關！");
+                goToScreen('screen-l1-stepB');
+            }, 500);
+        }
+    }
+
+    // 第二關 Step B: 找不同 (計分: 對+2, 錯-1)
+    let solvedDiffs = 0;
+    function checkOverall(el) {
+        if (el.classList.contains('solved')) return;
+        openDiffModal('overall');
+    }
+
+    function openDiffModal(key) {
+        const zone = document.getElementById('zone-' + key);
+        if (zone && zone.classList.contains('solved')) return;
+
+        const data = diffData[key];
+        document.getElementById('modal-intro').innerHTML = data.intro + "<br><br><b>🤔 思考一下：</b>" + data.q;
+        
+        const optsContainer = document.getElementById('modal-options');
+        optsContainer.innerHTML = '';
+        
+        data.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'mcq-btn';
+            btn.innerHTML = `${opt.txt}<div class="feedback-text">${opt.feedback}</div>`;
+            btn.onclick = function() { checkDiffAnswer(this, opt.correct, key); };
+            optsContainer.appendChild(btn);
+        });
+
+        document.getElementById('mcq-modal').style.display = 'flex';
+    }
+
+    function checkDiffAnswer(btn, isCorrect, key) {
+        // 防止重複點擊同一選項
+        if (btn.classList.contains('correct') || btn.classList.contains('wrong')) return;
+
+        if (isCorrect) {
+            btn.classList.add('correct');
+            const zone = document.getElementById('zone-' + key);
+            // 只有該題尚未解決時才加分
+            if (zone && !zone.classList.contains('solved')) {
+                addScore(2);
+            }
+            
+            setTimeout(() => {
+                closeModal();
+                if (zone && !zone.classList.contains('solved')) {
+                    zone.classList.add('solved');
+                    solvedDiffs++;
+                    document.getElementById('progress-text').innerText = `已找出優勢：${solvedDiffs}/5`;
+                    if (key === 'overall') zone.style.display = 'none'; 
+                }
+
+                if (solvedDiffs === 5) {
+                    document.getElementById('btn-finish-l1').style.display = 'inline-block';
+                    document.getElementById('btn-finish-l1').scrollIntoView({behavior: "smooth"});
+                }
+            }, 2500); 
+        } else {
+            btn.classList.add('wrong');
+            addScore(-1); // 扣分
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('mcq-modal').style.display = 'none';
+    }
+
+    // --- 結算成績單 ---
+    function showFinalResult() {
+        document.getElementById('final-score-val').innerText = totalScore;
+        const commentEl = document.getElementById('final-comment');
+        
+        if (totalScore === 24) {
+            commentEl.innerText = "🌟 完美無瑕！你是天生的金牌銷售員！";
+        } else if (totalScore >= 18) {
+            commentEl.innerText = "👏 非常優秀！你已經掌握了大部分的比較技巧！";
+        } else {
+            commentEl.innerText = "💪 做得不錯！下次看準再點，分數一定更高！";
+        }
+
+        document.getElementById('result-modal').style.display = 'flex';
+    }
+
+    function copyScore() {
+        const text = `【銷售溝通初體驗：比較的力量】\n學員：${playerName}\n最終得分：${totalScore} / 24\n評語：${document.getElementById('final-comment').innerText}`;
+        navigator.clipboard.writeText(text).then(() => {
+            alert("成績單內容已複製！\n請直接在聊天室貼上傳給老師。");
+        }).catch(err => {
+            alert("複製失敗，請手動截圖。");
+        });
+    }
+
+</script>
+
+</body>
+</html>
